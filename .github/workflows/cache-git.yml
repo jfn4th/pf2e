@@ -1,0 +1,25 @@
+name: Cache Git Objects
+
+# CI restores this before checkout, so it only fetches what changed since
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Pull requests can read this cache, so keep the token out of it
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Detach HEAD
+        run: git checkout --detach
+
+      - uses: actions/cache/save@v6
+        with:
+          path: .git
+          key: git-objects-${{ github.run_id }}

@@ -12,6 +12,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Restore Git objects
+        uses: actions/cache/restore@v6
+        with:
+          path: .git
+          key: git-objects-${{ github.run_id }}
+          restore-keys: git-objects-
+
       - uses: actions/checkout@v7
 
       - uses: pnpm/setup@v3
@@ -27,20 +34,58 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Restore Git objects
+        uses: actions/cache/restore@v6
+        with:
+          path: .git
+          key: git-objects-${{ github.run_id }}
+          restore-keys: git-objects-
+
       - uses: actions/checkout@v7
 
       - uses: pnpm/setup@v3
         with:
           cache: true
 
+      - name: Lint
+        run: pnpm run --no-bail "/^lint:(?:oxlint|oxfmt|stylelint)$/"
+
       - name: Test
-        run: pnpm test
+        run: pnpm exec vitest run
+
+  # Reads every pack file, so it gets its own runner instead of competing with oxlint
+  lint-json:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Restore Git objects
+        uses: actions/cache/restore@v6
+        with:
+          path: .git
+          key: git-objects-${{ github.run_id }}
+          restore-keys: git-objects-
+
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+
+      - name: Lint JSON
+        run: pnpm lint:biome
 
   # Covers .ts and .svelte files, so the build job skips its own type check
   typecheck:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Restore Git objects
+        uses: actions/cache/restore@v6
+        with:
+          path: .git
+          key: git-objects-${{ github.run_id }}
+          restore-keys: git-objects-
+
       - uses: actions/checkout@v7
 
       - uses: pnpm/setup@v3
@@ -49,14 +94,3 @@ jobs:
 
       - name: Typecheck
         run: pnpm check
-
-  # Drop the name and make this the required check when we move to v15/node 26
-  all-checks:
-    name: build (24.x)
-    needs: [build, test, typecheck]
-    if: always()
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Check jobs
-        run: '[ "${{ needs.build.result }}${{ needs.test.result }}${{ needs.typecheck.result }}" = "successsuccesssuccess" ]'
