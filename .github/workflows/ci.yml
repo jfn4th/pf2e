@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [v13-dev, v14-dev]
   push:
-    branches: [v13-dev, v14-dev]
+    branches: [v13-dev, v14-dev, ci-speed]
   workflow_dispatch:
 
 jobs:
